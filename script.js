@@ -1,75 +1,101 @@
-// scanner QR
-let scanner = new Instascan.Scanner({
-  video: document.getElementById("preview"),
-});
+const html5QrCode = new Html5Qrcode("preview");
 
-var enter = String.fromCharCode(13); // Enter
+const statusEl = document.getElementById("cameraStatus");
+const statusText = statusEl.querySelector(".status__text");
+const logList = document.getElementById("logList");
+const logEmpty = document.getElementById("logEmpty");
+const logCount = document.getElementById("logCount");
 
-scanner.addListener("scan", function (content) {
-  var res = content.slice(0, 44);
+let currentFacingMode = "user"; // "user" = frontal, "environment" = traseira
+let isScanning = false;
+const captured = [];
 
-  document.getElementById("textArea").value += res + " " + enter;
-});
+function setStatus(msg, state) {
+  statusText.textContent = msg;
+  statusEl.classList.remove("status--active", "status--error");
+  if (state) statusEl.classList.add("status--" + state);
+}
 
-// Front Camera or Back Camera
+function addCapture(code) {
+  captured.push(code);
+  if (logEmpty) logEmpty.remove();
 
-Instascan.Camera.getCameras()
-  .then(function (cameras) {
-    if (cameras.length > 0) {
-      scanner.start(cameras[0]);
-      $('[name="options"]').on("change", function () {
-        if ($(this).val() == 1) {
-          if (cameras[0] != "") {
-            scanner.start(cameras[0]);
-          } else {
-            alert("No Front camera found!");
-          }
-        } else if ($(this).val() == 2) {
-          if (cameras[1] != "") {
-            scanner.start(cameras[1]);
-          } else {
-            alert("No Back camera found!");
-          }
+  const li = document.createElement("li");
+  li.innerHTML =
+    '<span class="log__index">' +
+    String(captured.length).padStart(2, "0") +
+    '</span><span class="log__value"></span>';
+  li.querySelector(".log__value").textContent = code;
+  logList.prepend(li);
+  logCount.textContent = captured.length;
+}
+
+function onScanSuccess(decodedText) {
+  addCapture(decodedText.slice(0, 120));
+}
+
+function onScanFailure() {
+  // sem QR neste frame — ignorar
+}
+
+function startScanner(facingMode) {
+  const config = { fps: 10, qrbox: { width: 230, height: 230 } };
+
+  const doStart = () => {
+    setStatus("Solicitando acesso à câmera…");
+    html5QrCode
+      .start({ facingMode: facingMode }, config, onScanSuccess, onScanFailure)
+      .then(() => {
+        isScanning = true;
+        setStatus("Câmera ativa", "active");
+      })
+      .catch((err) => {
+        isScanning = false;
+        console.error(err);
+        const msg = String(err).toLowerCase();
+        if (msg.includes("permission")) {
+          setStatus("Permissão de câmera negada — habilite nas configurações do navegador", "error");
+        } else if (location.protocol !== "https:" && location.hostname !== "localhost") {
+          setStatus("Requer HTTPS ou localhost para acessar a câmera", "error");
+        } else {
+          setStatus("Não foi possível iniciar a câmera", "error");
         }
       });
-    } else {
-      console.error("No cameras found.");
-      alert("No cameras found.");
-    }
-  })
-  .catch(function (e) {
-    console.error(e);
-  });
+  };
 
-// Download
+  if (isScanning) {
+    html5QrCode
+      .stop()
+      .then(() => html5QrCode.clear())
+      .then(doStart)
+      .catch(doStart);
+  } else {
+    doStart();
+  }
+}
+
+startScanner(currentFacingMode);
+
+$('[name="options"]').on("change", function () {
+  currentFacingMode = $(this).val() == "1" ? "user" : "environment";
+  startScanner(currentFacingMode);
+});
+
 const downloadToFile = (content, filename, contentType) => {
   const a = document.createElement("a");
   const file = new Blob([content], { type: contentType });
-
   a.href = URL.createObjectURL(file);
   a.download = filename;
   a.click();
-
   URL.revokeObjectURL(a.href);
 };
 
-document.querySelector("#btnSave").addEventListener("click", () => {
-  const textArea = document.querySelector("textarea");
-
+document.getElementById("btnSave").addEventListener("click", () => {
   const typee = document.querySelector('input[name="typ"]:checked').value;
+  const content =
+    typee === "csv"
+      ? "indice,codigo\n" + captured.map((c, i) => i + 1 + ',"' + c.replace(/"/g, '""') + '"').join("\n")
+      : captured.join("\r\n");
 
-  downloadToFile(textArea.value, "my-new-file." + typee, "text/plain");
+  downloadToFile(content, "codigos." + typee, "text/plain");
 });
-
-//
-
-var video = document.getElementById("video");
-
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  // Not adding `{ audio: true }` since we only want video now
-  navigator.mediaDevices.getUserMedia({ video: true }).then(function (stream) {
-    //video.src = window.URL.createObjectURL(stream);
-    // video.srcObject = stream;
-    // video.play();
-  });
-}
