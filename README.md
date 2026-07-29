@@ -1,6 +1,6 @@
 # QR Code Scanner to export
 
-📱 **Demo:** http://MarkusEagle39.github.io/qrcode
+📱 **Demo:** http://MarkusEagle39.github.io/QR-Code-Scanner-to-export
 
 Um scanner de QR Code que roda direto no navegador (sem app, sem instalação). Leia os códigos pela câmera do celular ou do computador, acompanhe as capturas em tempo real e baixe tudo em `.txt` ou `.csv`.
 
