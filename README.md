@@ -1,6 +1,6 @@
 # QR Code Scanner to export
 
-📱 **Demo:** http://MarkusEagle39.github.io/QR-Code-Scanner-to-export
+📱 **Demo:** https://marrudalab.github.io/QR-Code-Scanner-to-export/
 
 Um scanner de QR Code que roda direto no navegador (sem app, sem instalação). Leia os códigos pela câmera do celular ou do computador, acompanhe as capturas em tempo real e baixe tudo em `.txt` ou `.csv`.
 
@@ -33,7 +33,7 @@ Depois acesse `http://localhost:8080` e permita o acesso à câmera quando o nav
 
 ## Deploy
 
-O projeto já está publicado via **GitHub Pages** em http://MarkusEagle39.github.io/qrcode, que serve em HTTPS automaticamente — a câmera funciona sem configuração extra.
+O projeto já está publicado via **GitHub Pages** em https://marrudalab.github.io/QR-Code-Scanner-to-export/, que serve em HTTPS automaticamente — a câmera funciona sem configuração extra.
 
 ## Histórico
 
